@@ -1,1 +1,212 @@
 
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0B1120">
+  <meta name="description" content="ZERNOVIX AI - Corporate Artificial Intelligence Assistant">
+  <title>ZERNOVIX AI</title>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <div class="app" id="app">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+
+      <div class="brand">
+        <div class="brand-logo">Z</div>
+        <div class="brand-name">ZERNOVIX</div>
+      </div>
+
+      <button class="new-chat-btn" id="newChatBtn">
+        <span>＋</span>
+        <span data-i18n="newChat">Yeni sohbet</span>
+      </button>
+
+      <div class="sidebar-section">
+        <div class="sidebar-heading" data-i18n="history">
+          SOHBET GEÇMİŞİ
+        </div>
+
+        <div class="chat-history" id="chatHistory">
+          <div class="empty-history" data-i18n="emptyHistory">
+            Henüz sohbet bulunmuyor.
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+
+        <button class="sidebar-item" id="settingsBtn">
+          <span>⚙</span>
+          <span data-i18n="settings">Ayarlar</span>
+        </button>
+
+        <button class="sidebar-item" id="profileBtn">
+          <span>◉</span>
+          <span data-i18n="profile">Profil</span>
+        </button>
+
+      </div>
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+      <header class="topbar">
+
+        <div class="topbar-left">
+          <button class="menu-btn" id="menuBtn" aria-label="Menü">
+            ☰
+          </button>
+
+          <div class="page-title">ZERNOVIX AI</div>
+        </div>
+
+        <div class="topbar-right">
+
+          <select id="languageSelect" aria-label="Language">
+            <option value="tr">Türkçe</option>
+            <option value="en">English</option>
+          </select>
+
+          <div class="user-avatar" id="userAvatar">
+            Z
+          </div>
+
+        </div>
+
+      </header>
+
+      <!-- CHAT AREA -->
+      <section class="chat-area">
+
+        <div class="welcome-screen" id="welcomeScreen">
+
+          <div class="welcome-icon">Z</div>
+
+          <div class="welcome-label" data-i18n="welcomeLabel">
+            ZERNOVIX ARTIFICIAL INTELLIGENCE
+          </div>
+
+          <h1 data-i18n="welcomeTitle">
+            Yapay zekânın yeni nesline hoş geldin.
+          </h1>
+
+          <p class="welcome-description" data-i18n="welcomeDescription">
+            Düşüncelerini geliştir, sorularını sor ve geleceği birlikte şekillendir.
+          </p>
+
+          <div class="suggestion-grid">
+
+            <button class="suggestion-card"
+              data-prompt="Yeni bir teknoloji projesi geliştirmeme yardım et.">
+
+              <span class="suggestion-icon">✦</span>
+              <strong data-i18n="ideaTitle">Fikir geliştir</strong>
+              <small data-i18n="ideaDescription">
+                Yeni fikirler keşfet
+              </small>
+
+            </button>
+
+            <button class="suggestion-card"
+              data-prompt="Bir yazılım projesi için kod yazmama yardım et.">
+
+              <span class="suggestion-icon">⌘</span>
+              <strong data-i18n="codeTitle">Kodlama</strong>
+              <small data-i18n="codeDescription">
+                Yazılım projeleri geliştir
+              </small>
+
+            </button>
+
+            <button class="suggestion-card"
+              data-prompt="Bu konuyu bana ayrıntılı şekilde açıkla.">
+
+              <span class="suggestion-icon">◈</span>
+              <strong data-i18n="learnTitle">Bilgi edin</strong>
+              <small data-i18n="learnDescription">
+                Yeni bilgiler öğren
+              </small>
+
+            </button>
+
+            <button class="suggestion-card"
+              data-prompt="Bir metin hazırlamama yardımcı ol.">
+
+              <span class="suggestion-icon">✎</span>
+              <strong data-i18n="writeTitle">İçerik oluştur</strong>
+              <small data-i18n="writeDescription">
+                Metinlerini hazırla
+              </small>
+
+            </button>
+
+          </div>
+
+        </div>
+
+        <div class="messages" id="messages"></div>
+
+      </section>
+
+      <!-- MESSAGE INPUT -->
+      <footer class="composer-area">
+
+        <form class="composer" id="chatForm">
+
+          <textarea
+            id="messageInput"
+            rows="1"
+            maxlength="10000"
+            placeholder="ZERNOVIX AI'ye mesajını yaz..."
+            data-i18n-placeholder="messagePlaceholder"
+          ></textarea>
+
+          <div class="composer-buttons">
+
+            <button
+              type="button"
+              class="voice-btn"
+              id="voiceBtn"
+              aria-label="Sesli konuşma"
+            >
+              🎙
+            </button>
+
+            <button
+              type="submit"
+              class="send-btn"
+              id="sendBtn"
+              aria-label="Mesaj gönder"
+            >
+              ↑
+            </button>
+
+          </div>
+
+        </form>
+
+        <div class="footer-note" data-i18n="footerNote">
+          ZERNOVIX AI hata yapabilir. Önemli bilgileri kontrol et.
+        </div>
+
+      </footer>
+
+    </main>
+
+  </div>
+
+  <script src="app.js"></script>
+  <script src="chat.js"></script>
+
+</body>
+</html>
+
