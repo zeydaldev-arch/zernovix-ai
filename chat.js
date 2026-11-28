@@ -1,142 +1,30 @@
 
-"use strict";
+(() => {
+  "use strict";
 
-/* ==========================================
-   ZERNOVIX AI - CHAT ENGINE
-   ChatGPT-style conversation interface
-========================================== */
-
-const ZernovixChat = (() => {
-
-  // API adresini backend hazır olduğunda buraya ekleyeceğiz.
-  const API_URL = "";
+  const API_URL =
+    "https://zernovix-api.zeydal-dev.workers.dev/api/chat";
 
   const state = {
     messages: [],
-    isLoading: false
+    isLoading: false,
+    recognition: null
   };
 
-  const elements = {};
-
-  /* ELEMENTS */
-
-  function getElements() {
-    elements.form = document.getElementById("chatForm");
-    elements.input = document.getElementById("messageInput");
-    elements.messages = document.getElementById("messages");
-    elements.welcome = document.getElementById("welcomeScreen");
-    elements.sendButton = document.getElementById("sendBtn");
-  }
-
-  /* MESSAGE CREATION */
-
-  function createMessageElement(role, content) {
-    const message = document.createElement("div");
-
-    message.className = `message ${role}`;
-    message.textContent = content;
-
-    return message;
-  }
-
-  /* COPY MESSAGE */
-
-  async function copyMessage(text, button) {
-    try {
-      await navigator.clipboard.writeText(text);
-
-      const oldText = button.textContent;
-      button.textContent = "Kopyalandı";
-
-      setTimeout(() => {
-        button.textContent = oldText;
-      }, 1500);
-
-    } catch (error) {
-      console.error("Copy error:", error);
-      button.textContent = "Kopyalanamadı";
-    }
-  }
-
-  /* ASSISTANT MESSAGE */
-
-  function addAssistantMessage(content) {
-    const wrapper = document.createElement("div");
-    wrapper.className = "assistant-message-wrapper";
-
-    const message = createMessageElement("assistant", content);
-
-    const actions = document.createElement("div");
-    actions.className = "message-actions";
-
-    const copyButton = document.createElement("button");
-    copyButton.type = "button";
-    copyButton.className = "copy-message-btn";
-    copyButton.textContent = "Kopyala";
-
-    copyButton.addEventListener("click", () => {
-      copyMessage(content, copyButton);
-    });
-
-    actions.appendChild(copyButton);
-
-    wrapper.appendChild(message);
-    wrapper.appendChild(actions);
-
-    elements.messages.appendChild(wrapper);
-
-    scrollToBottom();
-  }
-
-  /* USER MESSAGE */
-
-  function addUserMessage(content) {
-    const message = createMessageElement("user", content);
-
-    elements.messages.appendChild(message);
-
-    scrollToBottom();
-  }
-
-  /* TYPING INDICATOR */
-
-  function showTyping() {
-    const typing = document.createElement("div");
-
-    typing.className = "message assistant typing-indicator";
-    typing.id = "zernovixTyping";
-
-    typing.innerHTML = `
-      <span></span>
-      <span></span>
-      <span></span>
-    `;
-
-    elements.messages.appendChild(typing);
-
-    scrollToBottom();
-  }
-
-  function hideTyping() {
-    const typing = document.getElementById("zernovixTyping");
-
-    if (typing) {
-      typing.remove();
-    }
-  }
-
-  /* SCROLL */
+  const elements = {
+    messages: document.getElementById("messages"),
+    welcome: document.getElementById("welcomeScreen"),
+    form: document.getElementById("chatForm"),
+    input: document.getElementById("messageInput"),
+    send: document.getElementById("sendBtn"),
+    voice: document.getElementById("voiceBtn"),
+    language: document.getElementById("languageSelect")
+  };
 
   function scrollToBottom() {
-    requestAnimationFrame(() => {
-      window.scrollTo({
-        top: document.body.scrollHeight,
-        behavior: "smooth"
-      });
-    });
+    elements.messages.scrollTop =
+      elements.messages.scrollHeight;
   }
-
-  /* WELCOME SCREEN */
 
   function hideWelcome() {
     if (elements.welcome) {
@@ -146,221 +34,295 @@ const ZernovixChat = (() => {
 
   function showWelcome() {
     if (elements.welcome) {
-      elements.welcome.style.display = "block";
+      elements.welcome.style.display = "";
     }
   }
 
-  /* BUTTON STATE */
+  function addMessage(role, content) {
+    const message = document.createElement("div");
+    message.className = `message ${role}`;
 
-  function setLoading(loading) {
-    state.isLoading = loading;
+    const text = document.createElement("div");
+    text.className = "message-content";
+    text.textContent = content;
 
-    if (elements.sendButton) {
-      elements.sendButton.disabled = loading;
-      elements.sendButton.textContent = loading ? "..." : "↑";
+    if (role === "assistant") {
+      const wrapper = document.createElement("div");
+      wrapper.className = "assistant-message-wrapper";
+
+      const actions = document.createElement("div");
+      actions.className = "message-actions";
+
+      const copyButton = document.createElement("button");
+      copyButton.type = "button";
+      copyButton.className = "copy-message-btn";
+      copyButton.textContent = "Kopyala";
+      copyButton.title = "Yanıtı kopyala";
+
+      copyButton.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(content);
+          copyButton.textContent = "Kopyalandı";
+          setTimeout(() => {
+            copyButton.textContent = "Kopyala";
+          }, 1500);
+        } catch {
+          copyButton.textContent = "Kopyalanamadı";
+        }
+      });
+
+      actions.appendChild(copyButton);
+      wrapper.appendChild(text);
+      wrapper.appendChild(actions);
+      message.appendChild(wrapper);
+    } else {
+      message.appendChild(text);
     }
 
-    if (elements.input) {
-      elements.input.disabled = loading;
-    }
+    elements.messages.appendChild(message);
+
+    state.messages.push({
+      role,
+      content
+    });
+
+    scrollToBottom();
+    return message;
   }
 
-  /* API REQUEST */
+  function showTyping() {
+    const typing = document.createElement("div");
+    typing.className = "typing-indicator";
+    typing.id = "zernovixTyping";
 
-  async function requestAI(message) {
-
-    if (!API_URL) {
-      throw new Error(
-        "API bağlantısı henüz yapılandırılmadı. Backend bağlantısını tamamlamamız gerekiyor."
-      );
+    for (let i = 0; i < 3; i++) {
+      typing.appendChild(document.createElement("span"));
     }
+
+    elements.messages.appendChild(typing);
+    scrollToBottom();
+  }
+
+  function removeTyping() {
+    document.getElementById("zernovixTyping")?.remove();
+  }
+
+  async function requestAI() {
+    const currentLanguage =
+      elements.language?.value === "en" ? "en" : "tr";
+
+    const currentMessage =
+      state.messages[state.messages.length - 1];
+
+    const history = state.messages.slice(0, -1);
 
     const response = await fetch(API_URL, {
       method: "POST",
-
       headers: {
         "Content-Type": "application/json"
       },
-
       body: JSON.stringify({
-        message: message,
-        history: state.messages.slice(0, -1),
-        language: document.documentElement.lang || "tr"
+        message: currentMessage.content,
+        history,
+        language: currentLanguage
       })
     });
 
+    let data;
+
+    try {
+      data = await response.json();
+    } catch {
+      throw new Error("Sunucudan geçerli bir yanıt alınamadı.");
+    }
+
     if (!response.ok) {
       throw new Error(
-        `Sunucu hatası: ${response.status}`
+        data.details || data.error || "API bağlantı hatası."
       );
     }
 
-    const data = await response.json();
-
-    const reply =
-      data.reply ||
-      data.response ||
-      data.output ||
-      data.message;
-
-    if (typeof reply !== "string" || !reply.trim()) {
-      throw new Error("Sunucudan geçerli bir cevap alınamadı.");
+    if (!data.reply) {
+      throw new Error("Yapay zekâ boş yanıt verdi.");
     }
 
-    return reply.trim();
+    return data.reply;
   }
 
-  /* SEND MESSAGE */
-
-  async function sendMessage(text) {
-
+  async function sendMessage() {
     if (state.isLoading) return;
 
-    const message = text.trim();
-
+    const message = elements.input.value.trim();
     if (!message) return;
 
     hideWelcome();
 
-    addUserMessage(message);
+    elements.input.value = "";
+    elements.input.style.height = "auto";
 
-    state.messages.push({
-      role: "user",
-      content: message
-    });
+    addMessage("user", message);
+
+    state.isLoading = true;
+    elements.send.disabled = true;
+
+    showTyping();
+
+    try {
+      const reply = await requestAI();
+      removeTyping();
+      addMessage("assistant", reply);
+    } catch (error) {
+      removeTyping();
+
+      addMessage(
+        "assistant",
+        "Üzgünüm, şu anda yanıt oluşturamadım.\n\n" +
+        error.message +
+        "\n\nLütfen tekrar dene."
+      );
+
+      console.error("ZERNOVIX AI:", error);
+    } finally {
+      state.isLoading = false;
+      elements.send.disabled = false;
+      elements.input.focus();
+    }
+  }
+
+  function clearChat() {
+    state.messages = [];
+    state.isLoading = false;
+
+    removeTyping();
+    elements.messages.innerHTML = "";
 
     elements.input.value = "";
     elements.input.style.height = "auto";
 
-    setLoading(true);
-    showTyping();
+    elements.send.disabled = false;
 
-    try {
-
-      const reply = await requestAI(message);
-
-      hideTyping();
-
-      addAssistantMessage(reply);
-
-      state.messages.push({
-        role: "assistant",
-        content: reply
-      });
-
-    } catch (error) {
-
-      hideTyping();
-
-      console.error("ZERNOVIX AI error:", error);
-
-      const errorMessage =
-        "Şu anda cevap oluşturulamıyor. Lütfen bağlantıyı kontrol edip tekrar dene.";
-
-      addAssistantMessage(errorMessage);
-
-    } finally {
-
-      setLoading(false);
-
-      if (elements.input) {
-        elements.input.focus();
-      }
-
-    }
+    showWelcome();
   }
 
-  /* FORM EVENTS */
+  function setupVoice() {
+    if (!elements.voice) return;
+
+    const SpeechRecognition =
+      window.SpeechRecognition ||
+      window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      elements.voice.addEventListener("click", () => {
+        alert("Tarayıcın sesli yazma özelliğini desteklemiyor.");
+      });
+      return;
+    }
+
+    elements.voice.addEventListener("click", () => {
+      if (state.recognition) {
+        state.recognition.stop();
+        state.recognition = null;
+        return;
+      }
+
+      const recognition = new SpeechRecognition();
+
+      recognition.lang =
+        elements.language?.value === "en"
+          ? "en-US"
+          : "tr-TR";
+
+      recognition.continuous = false;
+      recognition.interimResults = false;
+
+      state.recognition = recognition;
+
+      recognition.onresult = (event) => {
+        const transcript =
+          event.results[0][0].transcript;
+
+        elements.input.value =
+          (elements.input.value + " " + transcript).trim();
+
+        elements.input.dispatchEvent(
+          new Event("input", { bubbles: true })
+        );
+      };
+
+      recognition.onerror = () => {
+        state.recognition = null;
+      };
+
+      recognition.onend = () => {
+        state.recognition = null;
+      };
+
+      recognition.start();
+    });
+  }
 
   function bindEvents() {
-
-    if (!elements.form || !elements.input) return;
-
-    elements.form.addEventListener("submit", event => {
+    elements.form.addEventListener("submit", (event) => {
       event.preventDefault();
-
-      sendMessage(elements.input.value);
+      sendMessage();
     });
 
-    elements.input.addEventListener("keydown", event => {
-
+    elements.input.addEventListener("keydown", (event) => {
       if (
         event.key === "Enter" &&
         !event.shiftKey &&
         !event.isComposing
       ) {
         event.preventDefault();
-
-        elements.form.requestSubmit();
+        sendMessage();
       }
-
     });
-
-    /* AUTO RESIZE */
 
     elements.input.addEventListener("input", () => {
-
       elements.input.style.height = "auto";
-
       elements.input.style.height =
         Math.min(elements.input.scrollHeight, 180) + "px";
-
     });
 
-  }
+    document.querySelectorAll("[data-prompt]").forEach(button => {
+      button.addEventListener("click", () => {
+        elements.input.value =
+          button.getAttribute("data-prompt") || "";
 
-  /* NEW CHAT EVENT */
-
-  function bindApplicationEvents() {
-
-    document.addEventListener("zernovix:newchat", () => {
-
-      state.messages = [];
-
-      if (elements.messages) {
-        elements.messages.innerHTML = "";
-      }
-
-      showWelcome();
-
+        elements.input.focus();
+        elements.input.dispatchEvent(
+          new Event("input", { bubbles: true })
+        );
+      });
     });
 
+    document.addEventListener("zernovix:newchat", clearChat);
+    setupVoice();
   }
-
-  /* INITIALIZATION */
 
   function init() {
-
-    getElements();
-
-    if (!elements.form || !elements.input || !elements.messages) {
-      console.error("ZERNOVIX AI: Chat elements not found.");
+    if (
+      !elements.messages ||
+      !elements.form ||
+      !elements.input ||
+      !elements.send
+    ) {
+      console.error("ZERNOVIX AI: Gerekli HTML elementleri bulunamadı.");
       return;
     }
 
     bindEvents();
-    bindApplicationEvents();
-
-    console.log("ZERNOVIX AI chat engine initialized.");
-
   }
 
-  return {
-    init,
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+
+  window.ZernovixChat = {
+    clearChat,
     sendMessage,
-    addUserMessage,
-    addAssistantMessage
+    getMessages: () => [...state.messages]
   };
-
 })();
-
-/* START CHAT ENGINE */
-
-document.addEventListener("DOMContentLoaded", () => {
-  ZernovixChat.init();
-});
-
-/* GLOBAL ACCESS */
-
-window.ZernovixChat = ZernovixChat;
-
